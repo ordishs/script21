@@ -1,38 +1,24 @@
+//go:generate go run ../cmd/runarc ../BlackjackBet.runar.ts > blackjackbet_anf.json
+
 package game
 
 import (
+	_ "embed"
 	"fmt"
 	"math/big"
-	"os"
-	"path/filepath"
-	"runtime"
 
 	"github.com/icellan/runar/compilers/go/codegen"
-	"github.com/icellan/runar/compilers/go/frontend"
+	"github.com/icellan/runar/compilers/go/ir"
 )
 
+//go:embed blackjackbet_anf.json
+var anfJSON []byte
+
 func compileBlackjackBet(playerPubKeyHex, housePubKeyHex string, oraclePubKey *big.Int, oracleThreshold int64, betAmount int64) (scriptHex string, scriptAsm string, err error) {
-	source, err := readContractSource()
+	program, err := ir.LoadIRFromBytes(anfJSON)
 	if err != nil {
-		return "", "", fmt.Errorf("read contract: %w", err)
+		return "", "", fmt.Errorf("load IR: %w", err)
 	}
-
-	parseResult := frontend.ParseSource(source, "BlackjackBet.runar.ts")
-	if len(parseResult.Errors) > 0 {
-		return "", "", fmt.Errorf("parse: %v", parseResult.Errors)
-	}
-
-	validResult := frontend.Validate(parseResult.Contract)
-	if len(validResult.Errors) > 0 {
-		return "", "", fmt.Errorf("validate: %v", validResult.Errors)
-	}
-
-	tcResult := frontend.TypeCheck(parseResult.Contract)
-	if len(tcResult.Errors) > 0 {
-		return "", "", fmt.Errorf("typecheck: %v", tcResult.Errors)
-	}
-
-	program := frontend.LowerToANF(parseResult.Contract)
 
 	for i := range program.Properties {
 		switch program.Properties[i].Name {
@@ -64,27 +50,4 @@ func compileBlackjackBet(playerPubKeyHex, housePubKeyHex string, oraclePubKey *b
 	}
 
 	return emitResult.ScriptHex, emitResult.ScriptAsm, nil
-}
-
-func readContractSource() ([]byte, error) {
-	_, thisFile, _, _ := runtime.Caller(0)
-	dir := filepath.Dir(thisFile)
-
-	exe, _ := os.Executable()
-	exeDir := filepath.Dir(exe)
-
-	candidates := []string{
-		filepath.Join(dir, "..", "BlackjackBet.runar.ts"),
-		filepath.Join(exeDir, "BlackjackBet.runar.ts"),
-		"BlackjackBet.runar.ts",
-	}
-
-	for _, path := range candidates {
-		data, err := os.ReadFile(path)
-		if err == nil {
-			return data, nil
-		}
-	}
-
-	return nil, fmt.Errorf("BlackjackBet.runar.ts not found (tried %v)", candidates)
 }

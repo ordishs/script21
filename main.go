@@ -20,6 +20,7 @@ import (
 //go:embed static
 var staticFS embed.FS
 
+
 type PlayerSeat struct {
 	Name         string      `json:"name"`
 	Hand         []game.Card `json:"hand"`
@@ -873,6 +874,11 @@ func handleNewRound(w http.ResponseWriter, r *http.Request) {
 
 	if gameState.Phase != "settlement" {
 		jsonError(w, "round not complete (phase: "+gameState.Phase+")", 400)
+		return
+	}
+
+	if err := game.Mine(1); err != nil {
+		jsonError(w, fmt.Sprintf("mine: %v", err), 500)
 		return
 	}
 

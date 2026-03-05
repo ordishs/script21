@@ -2,11 +2,9 @@ module github.com/ordishs/script21
 
 go 1.26
 
-replace github.com/icellan/runar/compilers/go => /Users/ordishs/dev/taal/ilumis/teranode_workspace/runar/compilers/go
-
 require (
 	github.com/bsv-blockchain/go-sdk v1.2.18
-	github.com/icellan/runar/compilers/go v0.0.0-20260304165505-eb46d21669ce
+	github.com/icellan/runar/compilers/go v0.0.0-20260305152508-64986b7ae7ee
 )
 
 require (
